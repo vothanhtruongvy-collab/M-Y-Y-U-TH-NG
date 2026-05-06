@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đám Mây Yêu Thương - Phiên bản Họp Phụ Huynh</title>
+    <style>
+        :root {
+            --sky-blue: #87CEEB;
+            --cloud-white: rgba(255, 255, 255, 0.95);
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(to bottom, #87CEEB, #E0F7FA);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Thanh điều hướng của giáo viên */
+        #admin-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .btn-admin {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+
+        .btn-danger { background: #e74c3c; }
+
+        /* Vùng bầu trời hiển thị mây */
+        #sky {
+            flex-grow: 1;
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+        }
+
+        /* Form nhập liệu */
+        #input-container {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--cloud-white);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            z-index: 100;
+            width: 90%;
+            max-width: 450px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        input, textarea {
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        #btn-send {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* Hiệu ứng Đám mây */
+        .cloud {
+            position: absolute;
+            background: white;
+            padding: 20px 30px;
+            border-radius: 100px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            animation: cloudIn 5s ease-out forwards, float 3s ease-in-out infinite alternate;
+            cursor: move;
+            max-width: 250px;
+            word-wrap: break-word;
+        }
+
+        .cloud::before, .cloud::after {
+            content: '';
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+        }
+        .cloud::after { width: 80px; height: 80px; top: -40px; left: 30px; }
+        .cloud::before { width: 60px; height: 60px; top: -30px; right: 30px; }
+
+        .cloud-name { font-weight: bold; color: #2980b9; display: block; margin-bottom: 5px; border-bottom: 1px solid #eee; }
+        .cloud-msg { color: #333; font-style: italic; font-size: 0.95em; line-height: 1.4; }
+
+        /* Animation cho mây bay vào và dừng lại */
+        @keyframes cloudIn {
+            0% { left: -300px; opacity: 0; }
+            100% { left: var(--final-left); opacity: 1; }
+        }
+
+        /* Animation bồng bềnh tại chỗ */
+        @keyframes float {
+            from { transform: translateY(0px); }
+            to { transform: translateY(-10px); }
+        }
+
+        h1 { text-align: center; color: white; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); margin-top: 50px; pointer-events: none; }
+    </style>
+</head>
+<body>
+
+    <div id="admin-bar">
+        <span>Trang hiện tại: <b id="page-display">Trang 1</b></span>
+        <div>
+            <button class="btn-admin" onclick="exportData()">Xuất file (Excel/Text)</button>
+            <button class="btn-admin btn-danger" onclick="confirmNewPage()">Tạo trang mới</button>
+        </div>
+    </div>
+
+    <h1>☁️ ĐÁM MÂY YÊU THƯƠNG ☁️</h1>
+
+    <div id="sky"></div>
+
+    <div id="input-container">
+        <input type="text" id="parentName" placeholder="Tên Phụ huynh (vd: Mẹ Minh Anh)">
+        <textarea id="message" placeholder="Lời yêu thương gửi cô và các con..." rows="3"></textarea>
+        <button id="btn-send" onclick="createCloud()">Gửi Lên Bầu Trời</button>
+    </div>
+
+    <script>
+        let allMessages = [];
+        let currentPage = 1;
+
+        function createCloud() {
+            const name = document.getElementById('parentName').value.trim();
+            const msg = document.getElementById('message').value.trim();
+
+            if (!name || !msg) {
+                alert("Vui lòng nhập đầy đủ thông tin!");
+                return;
+            }
+
+            // Lưu dữ liệu vào mảng
+            const dataEntry = {
+                page: currentPage,
+                name: name,
+                message: msg,
+                time: new Date().toLocaleTimeString()
+            };
+            allMessages.push(dataEntry);
+
+            const sky = document.getElementById('sky');
+            const cloud = document.createElement('div');
+            cloud.className = 'cloud';
+            
+            // Tính toán vị trí ngẫu nhiên trên màn hình
+            const randomTop = Math.random() * 60 + 15; 
+            const randomLeft = Math.random() * 70 + 5; // Mây sẽ dừng lại trong khoảng 5-75% chiều ngang
+
+            cloud.style.top = randomTop + '%';
+            cloud.style.setProperty('--final-left', randomLeft + '%');
+
+            cloud.innerHTML = `
+                <div class="cloud-content">
+                    <span class="cloud-name">📍 ${name}</span>
+                    <span class="cloud-msg">"${msg}"</span>
+                </div>
+            `;
+
+            sky.appendChild(cloud);
+
+            // Xóa form
+            document.getElementById('parentName').value = '';
+            document.getElementById('message').value = '';
+        }
+
+        function confirmNewPage() {
+            const confirmExport = confirm("Bạn có muốn XUẤT FILE lưu lại nội dung trang này trước khi xóa để sang trang mới không?");
+            
+            if (confirmExport) {
+                exportData();
+            }
+
+            const proceed = confirm("Xác nhận xóa bầu trời để lập trang mới?");
+            if (proceed) {
+                document.getElementById('sky').innerHTML = '';
+                currentPage++;
+                document.getElementById('page-display').innerText = "Trang " + currentPage;
+            }
+        }
+
+        function exportData() {
+            if (allMessages.length === 0) {
+                alert("Chưa có dữ liệu để xuất!");
+                return;
+            }
+
+            let content = "DANH SÁCH LỜI YÊU THƯƠNG - HỌP PHỤ HUYNH\n";
+            content += "-------------------------------------------\n\n";
+
+            allMessages.forEach((item, index) => {
+                content += `STT: ${index + 1} | Trang: ${item.page}\n`;
+                content += `Người gửi: ${item.name}\n`;
+                content += `Nội dung: ${item.message}\n`;
+                content += `Thời gian: ${item.time}\n`;
+                content += `-------------------------------------------\n`;
+            });
+
+            const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = "Dam_May_Yeu_Thuong_Bao_Cao.txt";
+            link.click();
+        }
+    </script>
+</body>
+</html>
